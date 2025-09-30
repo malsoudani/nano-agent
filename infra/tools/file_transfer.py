@@ -37,7 +37,7 @@ def run_scp(
     ssh_key_name, ip_address: str, local_directory_path: str, target_directory_path: str
 ):
     """
-    scp -r -i bitlaunch_rsa frontend/dist root@206.166.251.49:/var/www/masar/frontend/dist
+    scp -r -i bitlaunch_rsa frontend/dist root@206.166.251.49:/var/www/nano-agent/frontend/dist
     """
     print(term.limegreen(f"Starting scp of {local_directory_path} to {ip_address}..."))
     scp_command = f"{SCP_COMMAND} -i {ssh_key_name} {local_directory_path} ubuntu@{ip_address}:{target_directory_path}"

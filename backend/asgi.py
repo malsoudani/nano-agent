@@ -1,5 +1,5 @@
 """
-ASGI config for masar project.
+ASGI config for nano-agent project.
 
 It exposes the ASGI callable as a module-level variable named ``application``.
 
@@ -11,6 +11,6 @@ import os
 
 from django.core.asgi import get_asgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "masarsettings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "nano-agentsettings")
 
 application = get_asgi_application()

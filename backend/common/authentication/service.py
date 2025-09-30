@@ -4,8 +4,8 @@ import random
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
 from django.utils import timezone
-from backend import settings
 
+from backend import settings
 from backend.common.authentication.domains import UserAuthenticationDomain
 from backend.common.authentication.models import AuthCodeChallenge
 from backend.common.authentication.utils import (
@@ -16,6 +16,7 @@ from backend.common.exceptions import InternalException
 from backend.common.identity.models import User
 from backend.common.identity.service import IdentityService
 from backend.common.integrations.twilio.service import TwilioService
+
 # from backend.common.mailer.emails.auth_challenge_email import AuthChallengeEmail
 from backend.common.nanoid import NanoId, NanoIdType
 

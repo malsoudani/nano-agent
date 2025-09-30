@@ -23,7 +23,7 @@ PROJECT_ROOT_DIR = INFRA_DIR.parent.absolute()
 THEME = GreenPassion()
 term = Terminal()
 
-PROJECT_NAME = "masar"
+PROJECT_NAME = "nano-agent"
 
 
 def get_config() -> dict:
@@ -376,13 +376,13 @@ class Deploy:
             pass
 
         ENV_API_URL_MAP = {
-            EnvironmentEnum.SANDBOX: "https://masarsandbox.fnx.health",
-            EnvironmentEnum.PRODUCTION: "https://masarfnx.health",
+            EnvironmentEnum.SANDBOX: "https://nano-agentsandbox.fnx.health",
+            EnvironmentEnum.PRODUCTION: "https://nano-agentfnx.health",
         }
 
         ENV_S3_BUCKET_MAP = {
-            EnvironmentEnum.SANDBOX: "masar-sandbox-fe",
-            EnvironmentEnum.PRODUCTION: "masar-prod-fe",
+            EnvironmentEnum.SANDBOX: "nano-agent-sandbox-fe",
+            EnvironmentEnum.PRODUCTION: "nano-agent-prod-fe",
         }
 
         try:
