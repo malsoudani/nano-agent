@@ -21,7 +21,7 @@ class Resolution(str, Enum):
 
 class PolicyDomain(BaseModel):
     mode: PolicyMode = PolicyMode.OBSERVE
-    judges: List[str] = ["pii", "prompt_safety"]
+    judges: List[str] = ["pii", "prompt_safety", "secrets"]
 
 
 class InvokeRequestDomain(BaseModel):

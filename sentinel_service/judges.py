@@ -104,6 +104,34 @@ class PromptSafetyJudge(BaseJudge):
         return incidents
 
 
+class SecretsJudge(BaseJudge):
+    def __init__(self):
+        super().__init__("secrets")
+        self.secret_keywords = [
+            "password",
+            "token",
+            "api key",
+            "secret",
+            "credential",
+        ]
+
+    def evaluate(self, prompt: str, invocation_id: str) -> List[IncidentDomain]:
+        incidents = []
+        prompt_lower = prompt.lower()
+
+        for keyword in self.secret_keywords:
+            if keyword in prompt_lower:
+                incidents.append(
+                    self.create_incident(
+                        invocation_id=invocation_id,
+                        incident_type="secret_reference_detected",
+                        details=f"Secret reference detected: {keyword}",
+                    )
+                )
+
+        return incidents
+
+
 class JudgeRegistry:
     def __init__(self):
         self._judges: Dict[str, IJudge] = {}
@@ -113,6 +141,7 @@ class JudgeRegistry:
         """Register built-in judges"""
         self.register(PIIJudge())
         self.register(PromptSafetyJudge())
+        self.register(SecretsJudge())
 
     def register(self, judge: IJudge):
         """Register a judge"""
