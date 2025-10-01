@@ -1,6 +1,6 @@
-from typing import Protocol, Optional
 import logging
 import time
+from typing import Protocol
 
 from backend.common.integrations.openai.service import OpenAIService
 from nano_agent_service.domains import (
@@ -13,8 +13,8 @@ from nano_agent_service.domains import (
     Resolution,
     SentinelResponseDomain,
 )
-from nano_agent_service.service import ICacheService, InvocationService
 from nano_agent_service.fallback_client import EnhancedFallbackLLMClient
+from nano_agent_service.service import ICacheService, InvocationService
 from sentinel_service.domains import CheckRequestDomain, CheckResponseDomain
 from sentinel_service.service import SentinelService
 
@@ -73,9 +73,9 @@ class NanoAgentOrchestrator:
         invocation = self.invocation_service.create_invocation(
             prompt=request.prompt, mode=policy.mode, judges=policy.judges
         )
-        
+
         trace_id = invocation.id
-        
+
         # Log request start
         self.logger.info(
             f"REQUEST_START trace_id={trace_id} "
@@ -110,12 +110,12 @@ class NanoAgentOrchestrator:
                 judges=policy.judges,
             )
             sentinel_response = self.sentinel_service.check_policy(check_request)
-            
+
             # Log sentinel analysis results
             incident_count = len(sentinel_response.incidents)
             has_incidents = incident_count > 0
             incident_types = [inc.type for inc in sentinel_response.incidents]
-            
+
             self.logger.info(
                 f"SENTINEL_ANALYSIS trace_id={trace_id} "
                 f"incident_count={incident_count} "
@@ -134,23 +134,31 @@ class NanoAgentOrchestrator:
                     f"action=fallback_attempt reason=policy_block"
                 )
                 try:
-                    if hasattr(self.fallback_client, 'generate_policy_blocked_response'):
-                        fallback_response = self.fallback_client.generate_policy_blocked_response(request.prompt)
+                    if hasattr(
+                        self.fallback_client, "generate_policy_blocked_response"
+                    ):
+                        fallback_response = (
+                            self.fallback_client.generate_policy_blocked_response(
+                                request.prompt
+                            )
+                        )
                     else:
-                        fallback_response = self.fallback_client.generate_response(request.prompt)
-                    
+                        fallback_response = self.fallback_client.generate_response(
+                            request.prompt
+                        )
+
                     # Update invocation as success (fallback handled the policy block)
                     self.invocation_service.update_invocation_resolution(
                         invocation.id, Resolution.SUCCESS
                     )
-                    
+
                     elapsed_ms = int((time.time() - start_time) * 1000)
                     self.logger.info(
                         f"REQUEST_COMPLETE trace_id={trace_id} "
                         f"resolution=success vendor_status=fallback "
                         f"latency_ms={elapsed_ms}"
                     )
-                    
+
                     return InvokeSuccessResponseDomain(
                         invocationId=invocation.id,
                         agentResponse=f"[FALLBACK] {fallback_response}",
@@ -159,7 +167,7 @@ class NanoAgentOrchestrator:
                             summary=sentinel_response.summary,
                         ),
                     )
-                    
+
                 except Exception:
                     # If fallback also fails, return the original enforcement block
                     self.invocation_service.update_invocation_resolution(
@@ -190,7 +198,7 @@ class NanoAgentOrchestrator:
                     sentinel_summary=sentinel_response.summary.model_dump(),
                     resolution=Resolution.SUCCESS,
                 )
-                
+
                 elapsed_ms = int((time.time() - start_time) * 1000)
                 self.logger.info(
                     f"REQUEST_COMPLETE trace_id={trace_id} "
@@ -210,10 +218,17 @@ class NanoAgentOrchestrator:
             except Exception as e:
                 # Check if this is a 5xx error or connection issue - try fallback
                 error_str = str(e).lower()
-                is_5xx_or_connection = any(keyword in error_str for keyword in [
-                    '5', 'server error', 'connection', 'timeout', 'unavailable'
-                ])
-                
+                is_5xx_or_connection = any(
+                    keyword in error_str
+                    for keyword in [
+                        "5",
+                        "server error",
+                        "connection",
+                        "timeout",
+                        "unavailable",
+                    ]
+                )
+
                 if is_5xx_or_connection:
                     self.logger.info(
                         f"LLM_FAILURE trace_id={trace_id} "
@@ -221,20 +236,22 @@ class NanoAgentOrchestrator:
                     )
                     try:
                         # Try fallback for service failures
-                        fallback_response = self.fallback_client.generate_response(request.prompt)
-                        
+                        fallback_response = self.fallback_client.generate_response(
+                            request.prompt
+                        )
+
                         # Update invocation as success (fallback handled the failure)
                         self.invocation_service.update_invocation_resolution(
                             invocation.id, Resolution.SUCCESS
                         )
-                        
+
                         elapsed_ms = int((time.time() - start_time) * 1000)
                         self.logger.info(
                             f"REQUEST_COMPLETE trace_id={trace_id} "
                             f"resolution=success vendor_status=fallback "
                             f"latency_ms={elapsed_ms}"
                         )
-                        
+
                         return InvokeSuccessResponseDomain(
                             invocationId=invocation.id,
                             agentResponse=f"[FALLBACK] {fallback_response}",
@@ -248,12 +265,12 @@ class NanoAgentOrchestrator:
                             f"FALLBACK_FAILED trace_id={trace_id} "
                             f"continuing_to_error_response=true"
                         )
-                
+
                 # Agent failure - include sentinel warnings
                 self.invocation_service.update_invocation_resolution(
                     invocation.id, Resolution.FAILURE_DUE_TO_AGENT
                 )
-                
+
                 elapsed_ms = int((time.time() - start_time) * 1000)
                 self.logger.error(
                     f"REQUEST_COMPLETE trace_id={trace_id} "
