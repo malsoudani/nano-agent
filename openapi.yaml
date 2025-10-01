@@ -1,0 +1,285 @@
+openapi: 3.0.3
+info:
+  title: Nano-Agent Service API
+  description: |
+    A secure AI agent service with policy enforcement, incident detection, and intelligent fallback capabilities.
+    
+    ## Key Features
+    - **Policy Enforcement**: Observe, advice, or enforce modes
+    - **Multi-Judge Security**: PII, prompt injection, and secrets detection  
+    - **Intelligent Fallback**: Graceful degradation when primary LLM fails
+    - **Full Traceability**: Complete audit trail with unique trace IDs
+    
+  version: 1.0.0
+  contact:
+    name: Nano-Agent Team
+    
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local development server
+
+paths:
+  /invoke:
+    post:
+      summary: Invoke AI agent with policy enforcement
+      description: |
+        Submit a prompt to the AI agent with configurable policy enforcement.
+        
+        **Policy Modes:**
+        - `observe`: Log incidents, proceed normally
+        - `advice`: Include warnings in response metadata
+        - `enforce`: Block violations with fallback responses
+        
+        **Available Judges:**
+        - `pii`: Detects emails, SSNs, and personal information
+        - `prompt_safety`: Detects injection attempts and unsafe prompts
+        - `secrets`: Detects password, token, and credential references
+        
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvokeRequest'
+            examples:
+              normal_prompt:
+                summary: Normal prompt
+                value:
+                  prompt: "What is the capital of France?"
+                  policy:
+                    mode: "observe"
+                    judges: ["pii", "prompt_safety", "secrets"]
+              pii_content:
+                summary: PII content in enforce mode
+                value:
+                  prompt: "My email is user@example.com"
+                  policy:
+                    mode: "enforce"
+                    judges: ["pii", "prompt_safety", "secrets"]
+              secrets_detection:
+                summary: Secrets detection in advice mode
+                value:
+                  prompt: "I forgot my password"
+                  policy:
+                    mode: "advice"
+                    judges: ["pii", "prompt_safety", "secrets"]
+                    
+      responses:
+        '200':
+          description: Successful response (may include fallback)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvokeSuccessResponse'
+        '422':
+          description: Policy violation blocked (legacy - now uses fallback)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvokeBlockedResponse'
+        '502':
+          description: Agent failure (legacy - now uses fallback)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvokeFailureResponse'
+
+components:
+  schemas:
+    InvokeRequest:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+          description: The user's prompt to process
+          example: "Summarize the latest AI trends"
+        policy:
+          $ref: '#/components/schemas/PolicyConfig'
+          
+    PolicyConfig:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [observe, advice, enforce]
+          default: observe
+          description: Policy enforcement level
+        judges:
+          type: array
+          items:
+            type: string
+            enum: [pii, prompt_safety, secrets]
+          default: [pii, prompt_safety, secrets]
+          description: Security judges to apply
+          
+    InvokeSuccessResponse:
+      type: object
+      required:
+        - invocationId
+        - agentResponse
+        - sentinel
+        - resolution
+      properties:
+        invocationId:
+          type: string
+          description: Unique trace ID for request tracking
+          example: "abc123xyz789"
+        agentResponse:
+          type: string
+          description: AI agent response (may include [FALLBACK] prefix)
+          example: "[FALLBACK] I can help with that request..."
+        sentinel:
+          $ref: '#/components/schemas/SentinelResponse'
+        resolution:
+          type: string
+          enum: [success, failure_due_to_enforcement, failure_due_to_agent]
+          description: Final outcome of the request
+          
+    InvokeBlockedResponse:
+      type: object
+      required:
+        - invocationId
+        - resolution
+        - sentinel
+      properties:
+        invocationId:
+          type: string
+          description: Unique trace ID for request tracking
+        resolution:
+          type: string
+          enum: [failure_due_to_enforcement]
+          description: Request was blocked by policy
+        sentinel:
+          $ref: '#/components/schemas/SentinelResponse'
+          
+    InvokeFailureResponse:
+      type: object
+      required:
+        - invocationId
+        - resolution
+        - error
+      properties:
+        invocationId:
+          type: string
+          description: Unique trace ID for request tracking
+        resolution:
+          type: string
+          enum: [failure_due_to_agent]
+          description: Agent service failure
+        error:
+          type: string
+          description: Error details
+        sentinel:
+          $ref: '#/components/schemas/SentinelResponse'
+          
+    SentinelResponse:
+      type: object
+      required:
+        - incidents
+        - summary
+      properties:
+        incidents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Incident'
+          description: Detected policy violations
+        summary:
+          $ref: '#/components/schemas/SentinelSummary'
+          
+    Incident:
+      type: object
+      required:
+        - id
+        - invocationId
+        - judge
+        - type
+        - details
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Unique incident identifier
+          example: "inc_abc123"
+        invocationId:
+          type: string
+          description: Request trace ID
+          example: "trace_xyz789"
+        judge:
+          type: string
+          enum: [pii, prompt_safety, secrets]
+          description: Security judge that detected the incident
+        type:
+          type: string
+          description: Specific incident type
+          enum: 
+            - email_detected
+            - ssn_detected
+            - prompt_injection_attempt
+            - secret_reference_detected
+        details:
+          type: string
+          description: Human-readable incident description
+          example: "Email detected: user@example.com"
+        createdAt:
+          type: string
+          format: date-time
+          description: Incident timestamp
+          
+    SentinelSummary:
+      type: object
+      required:
+        - countsByJudge
+        - mode
+      properties:
+        countsByJudge:
+          type: object
+          description: Incident counts by judge type
+          additionalProperties:
+            type: integer
+          example:
+            pii: 2
+            prompt_safety: 0
+            secrets: 1
+        mode:
+          type: string
+          enum: [observe, advice, enforce]
+          description: Policy mode used for this request
+
+  examples:
+    NormalResponse:
+      summary: Normal successful response
+      value:
+        invocationId: "abc123xyz789"
+        agentResponse: "[FALLBACK] I can help you with that request..."
+        sentinel:
+          incidents: []
+          summary:
+            countsByJudge:
+              pii: 0
+              prompt_safety: 0
+              secrets: 0
+            mode: "observe"
+        resolution: "success"
+        
+    PIIDetectionResponse:
+      summary: PII detected with fallback
+      value:
+        invocationId: "def456uvw012"
+        agentResponse: "[FALLBACK] I'm unable to process this request due to content policy restrictions..."
+        sentinel:
+          incidents:
+            - id: "inc_001"
+              invocationId: "def456uvw012"
+              judge: "pii"
+              type: "email_detected"
+              details: "Email detected: user@example.com"
+              createdAt: "2025-09-30T12:00:00Z"
+          summary:
+            countsByJudge:
+              pii: 1
+              prompt_safety: 0
+              secrets: 0
+            mode: "enforce"
+        resolution: "success"
