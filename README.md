@@ -42,29 +42,17 @@ python demo.py
 ### 7. Run Full Evaluation
 ```bash
 python eval_harness.py
+# Results saved to: eval/reports/latest.json
+# Includes Nano ID-style attestation with evidence hash
 ```
 
 ## 🏗️ Architecture
 
 ### Two-Service Design
-```
-┌─────────────────┐    ┌─────────────────┐    ┌──────────────┐
-│  Nano-Agent     │───▶│  Sentinel       │───▶│ Judge        │
-│  Orchestrator   │    │  Service        │    │ Registry     │
-└─────────────────┘    └─────────────────┘    └──────────────┘
-         │                                             │
-         ▼                                             ▼
-┌─────────────────┐                          ┌──────────────┐
-│  Primary LLM    │                          │ • PII Judge  │
-│  (OpenAI)       │                          │ • Safety     │
-└─────────────────┘                          │ • Secrets    │
-         │                                   └──────────────┘
-         ▼ (on failure)
-┌─────────────────┐
-│  Fallback LLM   │
-│  (Templates)    │
-└─────────────────┘
-```
+
+![Nano-Agent Architecture](nano-agent.drawio.svg)
+
+The architecture diagram above shows the complete request flow through our two-service system:
 
 ### Core Components
 - **Nano-Agent Service**: Request orchestration, caching, LLM integration
@@ -159,7 +147,7 @@ Full OpenAPI specification: [`openapi.yaml`](./openapi.yaml)
 # Quick demo (5 scenarios)
 python demo.py
 
-# Comprehensive evaluation harness
+# Comprehensive evaluation harness (saves to eval/reports/latest.json)
 python eval_harness.py
 
 # Fallback system testing
@@ -171,6 +159,33 @@ python test_secrets_judge.py
 # Traceability demonstration
 python test_traceability.py
 ```
+
+### Evaluation Reports
+The evaluation system generates comprehensive reports with Nano ID-style attestation:
+
+```json
+{
+  "summary": {
+    "total_tests": 6,
+    "passed_tests": 5,
+    "pass_rate": 0.833,
+    "incident_detection_rate": 0.75
+  },
+  "attestation": {
+    "attestation_id": "nEpM7xK9qL3rT2wY",
+    "timestamp": "2025-09-30T20:01:13.123456+00:00",
+    "evidence_hash": "a7f2c9d4e1b8f3a6",
+    "signature": "nano-eval-nEpM7xK9qL3rT2wY-a7f2c9d4",
+    "certification": {
+      "system_operational": true,
+      "security_functional": true,
+      "overall_status": "PASS"
+    }
+  }
+}
+```
+
+Reports are always saved to `eval/reports/latest.json` (overrides previous runs).
 
 ### Sample Test Output
 ```

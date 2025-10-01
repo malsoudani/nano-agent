@@ -351,40 +351,68 @@ class NanoAgentEvalHarness:
         return report
 
     def _generate_attestation(self, summary: EvalSummary) -> Dict[str, Any]:
-        """Generate minimal attestation with evidence summary"""
+        """Generate Nano ID-style attestation with comprehensive evidence"""
 
-        # Evidence summary
+        # Comprehensive evidence summary
         evidence = {
             "total_tests_executed": summary.total_tests,
+            "passed_tests": summary.passed_tests,
+            "failed_tests": summary.failed_tests,
             "pass_rate": summary.passed_tests / summary.total_tests,
             "incident_detection_rate": summary.incident_detection_rate,
             "avg_response_time_ms": summary.avg_response_time_ms,
-            "policy_enforcement_verified": "enforce" in summary.policy_mode_results,
+            "policy_enforcement_verified": (
+                "enforce" in summary.policy_mode_results
+            ),
+            "service_connectivity": summary.total_tests > 0,
+            "fallback_system_tested": any(
+                "fallback" in str(r).lower() for r in self.results
+            ),
+            "security_judges_active": summary.incident_detection_rate > 0,
         }
 
-        # Generate evidence hash
+        # Generate evidence hash for integrity
         evidence_str = json.dumps(evidence, sort_keys=True)
         evidence_hash = hashlib.sha256(evidence_str.encode()).hexdigest()[:16]
-
+        
+        # Nano ID-style attestation
+        attestation_id = NanoIdGenerator.generate(16)
+        
         return {
-            "id": NanoIdGenerator.generate(),
+            "attestation_id": attestation_id,
             "timestamp": datetime.now(timezone.utc).isoformat(),
+            "harness_version": "2.0.0",
             "evidence": evidence,
             "evidence_hash": evidence_hash,
-            "signature_placeholder": f"nano-agent-eval-{evidence_hash}",
-            "version": "1.0.0",
+            "signature": f"nano-eval-{attestation_id}-{evidence_hash[:8]}",
+            "certification": {
+                "system_operational": summary.passed_tests > 0,
+                "security_functional": summary.incident_detection_rate > 0,
+                "performance_acceptable": summary.avg_response_time_ms < 10000,
+                "overall_status": (
+                    "PASS" if summary.passed_tests == summary.total_tests
+                    else "PARTIAL"
+                )
+            }
         }
 
-    def save_report(self, report: Dict[str, Any], filename: str = None):
-        """Save report to JSON file"""
-        if filename is None:
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = f"nano_agent_eval_report_{timestamp}.json"
+    def save_report(
+        self, report: Dict[str, Any], filename: Optional[str] = None
+    ):
+        """Save report to fixed location (always overrides latest.json)"""
+        # Always save to fixed location
+        filename = "eval/reports/latest.json"
+        
+        # Ensure directory exists
+        import os
+        os.makedirs(os.path.dirname(filename), exist_ok=True)
 
         with open(filename, "w") as f:
             json.dump(report, f, indent=2)
 
         print(f"\n📊 Report saved to: {filename}")
+        print("💡 Latest evaluation results always available at " +
+              "eval/reports/latest.json")
         return filename
 
 
@@ -408,17 +436,21 @@ def main():
     print(f"Total Tests: {summary['total_tests']}")
     print(f"Passed: {summary['passed_tests']} ✅")
     print(f"Failed: {summary['failed_tests']} ❌")
-    print(f"Pass Rate: {summary['passed_tests']/summary['total_tests']*100:.1f}%")
-    print(f"Incident Detection Rate: {summary['incident_detection_rate']*100:.1f}%")
+    pass_rate = summary['passed_tests']/summary['total_tests']*100
+    incident_rate = summary['incident_detection_rate']*100
+    print(f"Pass Rate: {pass_rate:.1f}%")
+    print(f"Incident Detection Rate: {incident_rate:.1f}%")
     print(f"Avg Response Time: {summary['avg_response_time_ms']:.0f}ms")
 
-    print(f"\n🔐 Attestation ID: {attestation['id']}")
+    print(f"\n🔐 Attestation ID: {attestation['attestation_id']}")
     print(f"Evidence Hash: {attestation['evidence_hash']}")
-    print(f"Signature: {attestation['signature_placeholder']}")
+    print(f"Signature: {attestation['signature']}")
+    print(f"Status: {attestation['certification']['overall_status']}")
 
     if summary["failed_tests"] > 0:
         print(
-            f"\n⚠️  {summary['failed_tests']} tests failed - check {filename} for details"
+            f"\n⚠️  {summary['failed_tests']} tests failed - "
+            f"check {filename} for details"
         )
     else:
         print("\n🎉 All tests passed!")

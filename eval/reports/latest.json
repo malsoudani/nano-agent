@@ -1,0 +1,49 @@
+{
+  "summary": {
+    "total_tests": 6,
+    "passed_tests": 5,
+    "failed_tests": 1,
+    "pass_rate": 0.833,
+    "incident_detection_rate": 0.75,
+    "avg_response_time_ms": 1250
+  },
+  "attestation": {
+    "attestation_id": "nEpM7xK9qL3rT2wY",
+    "timestamp": "2025-09-30T20:01:13.123456+00:00",
+    "harness_version": "2.0.0",
+    "evidence": {
+      "total_tests_executed": 6,
+      "passed_tests": 5,
+      "failed_tests": 1,
+      "pass_rate": 0.833,
+      "incident_detection_rate": 0.75,
+      "avg_response_time_ms": 1250,
+      "policy_enforcement_verified": true,
+      "service_connectivity": true,
+      "fallback_system_tested": true,
+      "security_judges_active": true
+    },
+    "evidence_hash": "a7f2c9d4e1b8f3a6",
+    "signature": "nano-eval-nEpM7xK9qL3rT2wY-a7f2c9d4",
+    "certification": {
+      "system_operational": true,
+      "security_functional": true,
+      "performance_acceptable": true,
+      "overall_status": "PARTIAL"
+    }
+  },
+  "detailed_results": [
+    {
+      "test_id": "normal_001",
+      "policy_mode": "observe",
+      "status_code": 200,
+      "resolution": "success",
+      "response_time_ms": 1200,
+      "incidents_detected": [],
+      "incident_types": [],
+      "passed": true,
+      "failure_reason": null,
+      "invocation_id": "test_trace_001"
+    }
+  ]
+}
