@@ -2,6 +2,45 @@
 
 This file documents important architectural decisions, bug fixes, and configuration changes made to the nano-agent project.
 
+## 📋 TL;DR - Key Decisions Summary
+
+**Quick Reference**: Major architectural choices and their impact
+
+| Decision | What | Why | Impact |
+|----------|------|-----|--------|
+| **Database** | PostgreSQL → SQLite | Simplify local dev | Single file, no setup |
+| **Architecture** | Two-service design | Separation of concerns | nano-agent + sentinel services |
+| **Communication** | HTTP → Direct calls | Same process efficiency | Faster, simpler integration |
+| **LLM Client** | Mock → OpenAI v1.0+ | Real AI capabilities | Actual responses, configurable |
+| **Fallback System** | Policy + LLM failures | High availability | Graceful degradation |
+| **Traceability** | Unique trace IDs | Full audit trail | Request correlation |
+| **Security Judges** | 3 pluggable judges | Content safety | PII, Safety, Secrets detection |
+| **Evaluation** | Fixed location | CI/CD integration | `eval/reports/latest.json` |
+
+### 🏗️ Final Architecture
+```
+┌─────────────────┐    ┌─────────────────┐    ┌──────────────┐
+│  Nano-Agent     │───▶│  Sentinel       │───▶│ Judge        │
+│  Orchestrator   │    │  Service        │    │ Registry     │
+└─────────────────┘    └─────────────────┘    └──────────────┘
+         │                                             │
+         ▼                                             ▼
+┌─────────────────┐                          ┌──────────────┐
+│  OpenAI LLM     │                          │ • PII Judge  │
+│  + Fallback     │                          │ • Safety     │
+└─────────────────┘                          │ • Secrets    │
+                                              └──────────────┘
+```
+
+### 🎯 Core Features Delivered
+- ✅ **Dual Fallback**: Policy violations + LLM failures → intelligent responses
+- ✅ **Security**: 3 pluggable judges with incident tracking
+- ✅ **Performance**: ~5ms policy, ~1300ms LLM, caching
+- ✅ **Reliability**: Full traceability, graceful degradation
+- ✅ **DevEx**: 5-minute setup, comprehensive testing, fixed eval location
+
+---
+
 ## Decision Format
 - **Date**: When the decision was made
 - **Decision**: What was decided/implemented
