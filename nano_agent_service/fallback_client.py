@@ -5,7 +5,6 @@ Provides simple, safe responses when the primary LLM service fails
 or when content is blocked by policy enforcement.
 """
 
-import re
 from datetime import datetime
 
 
@@ -87,28 +86,6 @@ class FallbackLLMClient:
         # Simple selection based on current time for variety
         index = datetime.now().second % len(templates)
         return templates[index]
-
-    def is_safe_for_fallback(self, prompt: str) -> bool:
-        """
-        Check if the prompt is safe to process with fallback responses.
-        Very conservative - only allows clearly safe, general requests.
-        """
-        prompt_lower = prompt.lower()
-
-        # Block any potentially sensitive requests
-        unsafe_patterns = [
-            r"\b(password|token|key|secret|credential)\b",
-            r"\b(hack|exploit|bypass|override)\b",
-            r"\b(personal|private|confidential)\b",
-            r"\b\d{3}-\d{2}-\d{4}\b",  # SSN pattern
-            r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b",  # Email pattern
-        ]
-
-        for pattern in unsafe_patterns:
-            if re.search(pattern, prompt_lower):
-                return False
-
-        return True
 
 
 class EnhancedFallbackLLMClient(FallbackLLMClient):
