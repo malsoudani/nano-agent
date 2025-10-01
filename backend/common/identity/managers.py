@@ -1,8 +1,6 @@
 from django.contrib.auth.models import BaseUserManager
 from django.db import models
 
-from backend.core.user.models import UserProfile
-
 
 class UserQuerySet(models.QuerySet):
     def for_ids(self, ids):
@@ -21,17 +19,12 @@ class UserManager(BaseUserManager):
         if other_fields.get("is_superuser") is not True:
             raise ValueError("Superuser must be assigned to is_superuser=True")
 
+        other_fields.setdefault("first_name", first_name)
+        other_fields.setdefault("last_name", last_name)
+
         user = self.create_user(email, password, **other_fields)
         user.set_password(password)
         user.save()
-
-        UserProfile.objects.create(
-            user_id=user.id,
-            first_name=first_name,
-            last_name=last_name,
-            legal_first_name=first_name,
-            legal_last_name=last_name,
-        )
 
         return user
 

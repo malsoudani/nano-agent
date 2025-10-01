@@ -53,6 +53,16 @@ IMPERSONATE_TIME_LIMIT = config(
     "IMPERSONATE_TIME_LIMIT", default=3600, cast=int
 )  # in seconds
 
+IMPERSONATE_EXEMPT_ENDPOINTS = [
+    "/admin/",
+    "/api/status/",
+]
+
+# OpenAI Configuration
+OPENAI_API_KEY = config("OPENAI_API_KEY", default="")
+OPENAI_BASE_URL = config("OPENAI_BASE_URL", default="https://api.openai.com/v1")
+OPENAI_MODEL = config("OPENAI_MODEL", default="gpt-3.5-turbo")
+
 
 # Application definition
 
@@ -73,6 +83,9 @@ INSTALLED_APPS = [
     "backend.common.impersonate",
     "backend.common.authentication",
     "backend.common.identity",
+    "backend.common.files",
+    "nano_agent_service",
+    "sentinel_service",
 ]
 
 # potential middlewares we might need:
@@ -178,3 +191,28 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Logging configuration for traceability
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'trace': {
+            'format': '[{asctime}] {levelname} {name}: {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'trace',
+        },
+    },
+    'loggers': {
+        'nano_agent_service.orchestrator': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}
